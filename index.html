@@ -1,0 +1,2911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>月度滚动预测 vs 年度预算对比看板 - 理想汽车</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        /* 理想汽车专属配色方案 */
+        :root {
+            --lixiang-green-primary: #023B33;
+            --lixiang-green-secondary: #037765;
+            --lixiang-deep-green: #002D28;
+            --lixiang-green-60: #68A89D;
+            --lixiang-green-20: #C4E0DC;
+            --lixiang-gold: #D89B5F;
+            --lixiang-gold-light: #D3A575;
+            --lixiang-warm-gold: #CEA472;
+            --lixiang-warm-gold-70: #E3B88F;
+            --lixiang-gray: #676969;
+            --lixiang-gray-60: #666666;
+            --lixiang-gray-40: #A9A9A9;
+            --lixiang-gray-20: #CCCCCC;
+        }
+
+        body {
+            background-color: #F5F7F5;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--lixiang-green-primary) 0%, var(--lixiang-green-secondary) 100%);
+            box-shadow: 0 2px 10px rgba(2,59,51,0.2);
+        }
+
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+            transition: transform 0.3s;
+            border-top: 3px solid var(--lixiang-green-20);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 20px rgba(2,59,51,0.15);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--lixiang-green-primary) 0%, var(--lixiang-green-secondary) 100%);
+            color: white;
+            border-radius: 12px 12px 0 0 !important;
+            font-weight: bold;
+            padding: 15px 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--lixiang-warm-gold) 0%, var(--lixiang-gold) 100%);
+            color: white;
+            border-radius: 12px;
+            padding: 25px;
+            text-align: center;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(206,164,114,0.3);
+        }
+
+        .stat-card.success {
+            background: linear-gradient(135deg, var(--lixiang-green-60) 0%, var(--lixiang-green-secondary) 100%);
+            box-shadow: 0 4px 12px rgba(104,168,157,0.3);
+        }
+
+        .stat-card.warning {
+            background: linear-gradient(135deg, var(--lixiang-warm-gold-70) 0%, var(--lixiang-gold-light) 100%);
+            box-shadow: 0 4px 12px rgba(227,184,143,0.3);
+        }
+
+        .stat-card.info {
+            background: linear-gradient(135deg, var(--lixiang-green-20) 0%, var(--lixiang-green-60) 100%);
+            box-shadow: 0 4px 12px rgba(196,224,220,0.3);
+            color: var(--lixiang-deep-green);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .upload-area {
+            border: 3px dashed var(--lixiang-green-60);
+            border-radius: 12px;
+            padding: 50px;
+            text-align: center;
+            background-color: rgba(196,224,220,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .upload-area:hover {
+            background-color: rgba(196,224,220,0.2);
+            border-color: var(--lixiang-green-secondary);
+        }
+
+        .upload-area.drag-over {
+            background-color: rgba(196,224,220,0.3);
+            border-color: var(--lixiang-green-primary);
+        }
+
+        .chart-container {
+            height: 400px;
+            padding: 20px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--lixiang-green-primary) 0%, var(--lixiang-green-secondary) 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 30px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(3,119,101,0.4);
+            background: linear-gradient(135deg, var(--lixiang-deep-green) 0%, var(--lixiang-green-primary) 100%);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--lixiang-warm-gold) 0%, var(--lixiang-gold) 100%);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 30px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+            color: var(--lixiang-green-secondary);
+        }
+
+        .text-primary {
+            color: var(--lixiang-green-secondary) !important;
+        }
+
+        i.fa-cloud-upload-alt {
+            color: var(--lixiang-green-secondary);
+        }
+
+        .file-label {
+            font-size: 0.9rem;
+            color: var(--lixiang-gray);
+            margin-top: 10px;
+        }
+
+        .instruction {
+            background-color: rgba(196,224,220,0.15);
+            border-left: 4px solid var(--lixiang-green-secondary);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .instruction h6 {
+            color: var(--lixiang-green-primary);
+            font-weight: bold;
+        }
+
+        .debug-info {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.8rem;
+            font-family: 'Consolas', 'Monaco', monospace;
+            max-height: 150px;
+            overflow-y: auto;
+            display: none;
+            margin-top: 10px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .debug-info.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-dark mb-4">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="fas fa-chart-line me-2"></i>
+                月度滚动预测 vs 年度预算对比看板
+            </span>
+            <span class="text-white">
+                <i class="far fa-calendar-alt me-2"></i>
+                <span id="currentDate"></span>
+            </span>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <!-- 测算维度选择 -->
+        <div class="row mb-3">
+            <div class="col-12">
+                <div class="card" style="margin-bottom: 15px;">
+                    <div class="card-body" style="padding: 15px;">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <label class="form-label mb-0" style="font-weight: 600;">
+                                    <i class="fas fa-calculator me-2"></i>
+                                    测算维度：
+                                </label>
+                            </div>
+                            <div class="col-auto">
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="calculation_dimension"
+                                           id="dimension_labor_cost" value="labor_cost" checked onchange="onDimensionChange()">
+                                    <label class="form-check-label" for="dimension_labor_cost">
+                                        人力成本
+                                    </label>
+                                </div>
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="radio" name="calculation_dimension"
+                                           id="dimension_detailed" value="detailed" onchange="onDimensionChange()">
+                                    <label class="form-check-label" for="dimension_detailed">
+                                        仅蓝领加班费
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-auto ms-auto">
+                                <span class="badge" style="background: var(--lixiang-green-secondary); padding: 8px 15px;">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    当前维度将影响所有金额数据的计算
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- 左侧上传区域和统计 -->
+            <div class="col-lg-3">
+                <!-- 使用说明 -->
+                <div class="instruction">
+                    <h6><i class="fas fa-info-circle me-2"></i>使用说明</h6>
+                    <p style="margin-bottom: 8px; font-size: 0.9rem;">1. 先上传年度预算文件</p>
+                    <p style="margin-bottom: 8px; font-size: 0.9rem;">2. 再上传月度滚测文件</p>
+                    <p style="margin-bottom: 8px; font-size: 0.9rem;">3. 设置筛选条件（可选）</p>
+                    <p style="margin-bottom: 8px; font-size: 0.9rem;">4. 查看对比分析结果</p>
+                    <p style="margin-bottom: 0; font-size: 0.85rem; color: #666;">
+                        <i class="fas fa-lightbulb me-1"></i>
+                        提示: 筛选条件会自动保存
+                    </p>
+                </div>
+
+                <!-- 筛选条件 -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-filter me-2"></i>
+                        筛选条件
+                    </div>
+                    <div class="card-body">
+                        <!-- 员工组 -->
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size: 0.9rem; font-weight: 600;">员工组</label>
+                            <select class="form-select form-select-sm" id="filter_employee_group">
+                                <option value="">全部</option>
+                                <option value="蓝领" selected>蓝领</option>
+                                <option value="白领">白领</option>
+                            </select>
+                        </div>
+
+                        <!-- 二层组织 -->
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size: 0.9rem; font-weight: 600;">二层组织</label>
+                            <select class="form-select form-select-sm" id="filter_org_level2">
+                                <option value="">全部</option>
+                            </select>
+                        </div>
+
+                        <!-- 三层组织 -->
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size: 0.9rem; font-weight: 600;">三层组织</label>
+                            <select class="form-select form-select-sm" id="filter_org_level3">
+                                <option value="">全部</option>
+                            </select>
+                        </div>
+
+                        <!-- 四层组织 -->
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size: 0.9rem; font-weight: 600;">四层组织</label>
+                            <select class="form-select form-select-sm" id="filter_org_level4">
+                                <option value="">全部</option>
+                            </select>
+                        </div>
+
+                        <!-- 周期 -->
+                        <div class="mb-3">
+                            <label class="form-label" style="font-size: 0.9rem; font-weight: 600;">周期</label>
+                            <select class="form-select form-select-sm" id="filter_period">
+                                <option value="">全部</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-primary btn-sm flex-fill" onclick="applyFilters()">
+                                <i class="fas fa-check me-1"></i>应用筛选
+                            </button>
+                            <button class="btn btn-secondary btn-sm" onclick="clearFilters()" style="background: #999;">
+                                <i class="fas fa-times me-1"></i>清除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 年度预算上传 -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-file-excel me-2"></i>
+                        1. 年度预算数据
+                    </div>
+                    <div class="card-body">
+                        <div class="upload-area" id="budgetUploadArea">
+                            <i class="fas fa-cloud-upload-alt fa-3x mb-3"></i>
+                            <h6>上传年度预算</h6>
+                            <p class="text-muted mb-3">拖拽或点击选择</p>
+                            <input type="file" id="budgetFileInput" accept=".xlsx,.xls" style="display: none;">
+                            <button class="btn btn-primary btn-sm" onclick="document.getElementById('budgetFileInput').click()">
+                                <i class="fas fa-folder-open me-2"></i>选择文件
+                            </button>
+                        </div>
+                        <div class="file-label" id="budgetFileName">未选择文件</div>
+                    </div>
+                </div>
+
+                <!-- 月度滚测上传 -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-file-excel me-2"></i>
+                        2. 月度滚测数据
+                    </div>
+                    <div class="card-body">
+                        <div class="upload-area" id="forecastUploadArea">
+                            <i class="fas fa-cloud-upload-alt fa-3x mb-3"></i>
+                            <h6>上传月度滚测</h6>
+                            <p class="text-muted mb-3">拖拽或点击选择</p>
+                            <input type="file" id="forecastFileInput" accept=".xlsx,.xls" style="display: none;">
+                            <button class="btn btn-primary btn-sm" onclick="document.getElementById('forecastFileInput').click()">
+                                <i class="fas fa-folder-open me-2"></i>选择文件
+                            </button>
+                        </div>
+                        <div class="file-label" id="forecastFileName">未选择文件</div>
+
+                        <div class="loading mt-3" id="loading">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2 text-muted">正在分析数据...</p>
+                        </div>
+
+                        <button class="btn btn-primary w-100 mt-3" id="analyzeBtn" onclick="analyzeData()" disabled>
+                            <i class="fas fa-chart-bar me-2"></i>开始分析
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 实际成本数据上传 -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-file-excel me-2"></i>
+                        3. 实际成本数据（可选）
+                    </div>
+                    <div class="card-body">
+                        <div class="upload-area" id="actualCostUploadArea" style="padding: 30px;">
+                            <i class="fas fa-cloud-upload-alt fa-2x mb-2"></i>
+                            <h6 style="font-size: 0.9rem;">上传实际成本</h6>
+                            <p class="text-muted mb-2" style="font-size: 0.85rem;">可多次上传不同月份</p>
+                            <input type="file" id="actualCostFileInput" accept=".xlsx,.xls" style="display: none;">
+                            <button class="btn btn-primary btn-sm" onclick="document.getElementById('actualCostFileInput').click()">
+                                <i class="fas fa-folder-open me-2"></i>选择文件
+                            </button>
+                        </div>
+
+                        <div id="actualCostFilesList" class="mt-3" style="max-height: 200px; overflow-y: auto;">
+                            <!-- 已上传的实际成本文件列表 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 本月预测成本数据上传 -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-calendar-check me-2"></i>
+                        4. 本月预测成本（可选）
+                    </div>
+                    <div class="card-body">
+                        <div class="upload-area" id="monthlyPredictUploadArea" style="padding: 30px;">
+                            <i class="fas fa-cloud-upload-alt fa-2x mb-2"></i>
+                            <h6 style="font-size: 0.9rem;">上传本月预测</h6>
+                            <p class="text-muted mb-2" style="font-size: 0.85rem;">补充当月预测数据</p>
+                            <input type="file" id="monthlyPredictFileInput" accept=".xlsx,.xls" style="display: none;">
+                            <button class="btn btn-primary btn-sm" onclick="document.getElementById('monthlyPredictFileInput').click()">
+                                <i class="fas fa-folder-open me-2"></i>选择文件
+                            </button>
+                        </div>
+
+                        <div id="monthlyPredictFileName" class="mt-3">
+                            <!--本月预测文件名 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧图表区域 -->
+            <div class="col-lg-9">
+                <!-- 数据统计表格 -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-table me-2"></i>
+                        数据统计汇总
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="summaryTable">
+                                <thead style="background: linear-gradient(135deg, #C4E0DC 0%, #68A89D 100%); color: #023B33;">
+                                    <tr>
+                                        <th style="font-weight: 600; padding: 15px;">项目</th>
+                                        <th style="font-weight: 600; padding: 15px; text-align: right;">金额（元）</th>
+                                        <th style="font-weight: 600; padding: 15px; text-align: right;">占比</th>
+                                    </tr>
+                                </thead>
+                                <tbody style="font-size: 1rem;">
+                                    <tr style="border-bottom: 2px solid #C4E0DC;">
+                                        <td style="padding: 12px; font-weight: 500;">
+                                            <i class="fas fa-calendar-check me-2" style="color: #037765;"></i>
+                                            实际发生成本总和
+                                        </td>
+                                        <td style="padding: 12px; text-align: right; font-weight: 600; color: #037765;" id="actualCostTotal">--</td>
+                                        <td style="padding: 12px; text-align: right;" id="actualCostPercent">--</td>
+                                    </tr>
+                                    <tr style="border-bottom: 2px solid #C4E0DC;">
+                                        <td style="padding: 12px; font-weight: 500;">
+                                            <i class="fas fa-chart-line me-2" style="color: #CEA472;"></i>
+                                            滚测成本总和
+                                        </td>
+                                        <td style="padding: 12px; text-align: right; font-weight: 600; color: #CEA472;" id="forecastCostTotal">--</td>
+                                        <td style="padding: 12px; text-align: right;" id="forecastCostPercent">--</td>
+                                    </tr>
+                                    <tr style="border-bottom: 2px solid #C4E0DC;">
+                                        <td style="padding: 12px; font-weight: 500;">
+                                            <i class="fas fa-calendar-alt me-2" style="color: #D89B5F;"></i>
+                                            本月预测成本
+                                        </td>
+                                        <td style="padding: 12px; text-align: right; font-weight: 600; color: #D89B5F;" id="monthlyPredictTotal">--</td>
+                                        <td style="padding: 12px; text-align: right;" id="monthlyPredictPercent">--</td>
+                                    </tr>
+                                    <tr style="border-bottom: 2px solid #C4E0DC;">
+                                        <td style="padding: 12px; font-weight: 500;">
+                                            <i class="fas fa-file-invoice-dollar me-2" style="color: #666666;"></i>
+                                            年度预算成本
+                                        </td>
+                                        <td style="padding: 12px; text-align: right; font-weight: 600; color: #666666;" id="budgetCostTotal">--</td>
+                                        <td style="padding: 12px; text-align: right;">100%</td>
+                                    </tr>
+                                    <tr style="background: linear-gradient(135deg, rgba(104,168,157,0.1) 0%, rgba(196,224,220,0.2) 100%); border-bottom: 3px solid #037765;">
+                                        <td style="padding: 15px; font-weight: 700; font-size: 1.1rem;">
+                                            <i class="fas fa-trophy me-2" style="color: #D89B5F;"></i>
+                                            预测达成率
+                                        </td>
+                                        <td style="padding: 15px; text-align: right; font-weight: 700; font-size: 1.2rem;" id="predictedAchievementRate">--</td>
+                                        <td style="padding: 15px; text-align: right; font-style: italic;" id="achievementStatus">--</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 月度对比图表 -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        月度预算 vs 滚测对比
+                    </div>
+                    <div class="card-body">
+                        <div id="monthlyComparisonChart" class="chart-container"></div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <!-- 差异分析图表 -->
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-chart-line me-2"></i>
+                                月度差异趋势
+                            </div>
+                            <div class="card-body">
+                                <div id="varianceChart" class="chart-container"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 达标率分析 -->
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-bullseye me-2"></i>
+                                月度达标率
+                            </div>
+                            <div class="card-body">
+                                <div id="achievementChart" class="chart-container"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 达标率仪表盘 -->
+                <div class="row">
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                滚测达标率分析
+                            </div>
+                            <div class="card-body">
+                                <div id="achievementGaugeChart" class="chart-container"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <i class="fas fa-tachometer-alt me-2"></i>
+                                实际成本达标率分析
+                            </div>
+                            <div class="card-body">
+                                <div id="actualCostGaugeChart" class="chart-container"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HC数走势图 -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <i class="fas fa-users me-2"></i>
+                        HC数走势对比
+                    </div>
+                    <div class="card-body">
+                        <div id="hcTrendChart" class="chart-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 保存版本功能 -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-save me-2"></i>
+                        版本管理
+                    </div>
+                    <div class="card-body">
+                        <div class="row align-items-center mb-3">
+                            <div class="col-md-8">
+                                <input type="text" class="form-control" id="versionName"
+                                       placeholder="输入版本名称（可选）" maxlength="50">
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-primary w-100" onclick="saveVersion()">
+                                    <i class="fas fa-save me-2"></i>保存当前版本
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="savedVersionsList" style="max-height: 300px; overflow-y: auto;">
+                            <!-- 已保存的版本列表将显示在这里 -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <!-- SheetJS for reading Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script>
+        // 显示当前日期
+        document.getElementById('currentDate').textContent = new Date().toLocaleDateString('zh-CN', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric'
+        });
+
+        // 初始化图表
+        const monthlyComparisonChart = echarts.init(document.getElementById('monthlyComparisonChart'));
+        const varianceChart = echarts.init(document.getElementById('varianceChart'));
+        const achievementChart = echarts.init(document.getElementById('achievementChart'));
+        const achievementGaugeChart = echarts.init(document.getElementById('achievementGaugeChart'));
+        const actualCostGaugeChart = echarts.init(document.getElementById('actualCostGaugeChart'));
+        const hcTrendChart = echarts.init(document.getElementById('hcTrendChart'));
+
+        // 数据存储
+        let budgetData = null;
+        let forecastData = null;
+        let actualCostDataArray = []; // 存储多个实际成本数据，格式：[{month: 1, data: [...], fileName: '...'}]
+        let monthlyPredictData = null; // 存储本月预测成本数据
+        let budgetColumnMap = {}; // 存储预算数据的列映射
+        let forecastColumnMap = {}; // 存储滚测数据的列映射
+        let currentFilters = {}; // 当前筛选条件
+        let calculationDimension = 'labor_cost'; // 当前测算维度，默认为人力成本
+
+        // 测算维度改变
+        function onDimensionChange() {
+            const selected = document.querySelector('input[name="calculation_dimension"]:checked');
+            calculationDimension = selected ? selected.value : 'labor_cost';
+
+            console.log('测算维度已切换为:', calculationDimension);
+
+            // 保存选择
+            try {
+                localStorage.setItem('calculation_dimension', calculationDimension);
+            } catch (e) {
+                console.error('保存测算维度失败:', e);
+            }
+
+            // 重新分析数据
+            if (budgetData && forecastData) {
+                analyzeData();
+            }
+        }
+
+        // 加载保存的测算维度
+        function loadSavedDimension() {
+            try {
+                const saved = localStorage.getItem('calculation_dimension');
+                if (saved) {
+                    calculationDimension = saved;
+                    const radio = document.getElementById(`dimension_${saved}`);
+                    if (radio) {
+                        radio.checked = true;
+                    }
+                    console.log('加载保存的测算维度:', calculationDimension);
+                }
+            } catch (e) {
+                console.error('加载测算维度失败:', e);
+            }
+        }
+
+        // 加载保存的筛选条件
+        function loadSavedFilters() {
+            try {
+                const saved = localStorage.getItem('budget_filters');
+                if (saved) {
+                    currentFilters = JSON.parse(saved);
+                    console.log('加载保存的筛选条件:', currentFilters);
+
+                    // 恢复筛选条件到UI
+                    Object.keys(currentFilters).forEach(key => {
+                        const element = document.getElementById(`filter_${key}`);
+                        if (element && currentFilters[key]) {
+                            element.value = currentFilters[key];
+                        }
+                    });
+                }
+            } catch (e) {
+                console.error('加载筛选条件失败:', e);
+            }
+        }
+
+        // 保存筛选条件
+        function saveFilters() {
+            try {
+                localStorage.setItem('budget_filters', JSON.stringify(currentFilters));
+                console.log('筛选条件已保存:', currentFilters);
+            } catch (e) {
+                console.error('保存筛选条件失败:', e);
+            }
+        }
+
+        // 识别筛选字段的列索引
+        function identifyFilterColumns(headers) {
+            const columnMap = {};
+            const filterFields = {
+                'employee_group': ['员工组', 'employee group', '员工类别'],
+                'org_level2': ['二层组织', '二层', 'level2', 'l2组织', '二层部门', '二级组织', '二级部门'],
+                'org_level3': ['三层组织', '三层', 'level3', 'l3组织', '三层部门', '三级组织', '三级部门'],
+                'org_level4': ['四层组织', '四层', 'level4', 'l4组织', '四层部门', '四级组织', '四级部门']
+            };
+
+            headers.forEach((header, index) => {
+                if (!header) return;
+                const headerStr = String(header).trim().toLowerCase();
+
+                Object.keys(filterFields).forEach(field => {
+                    filterFields[field].forEach(keyword => {
+                        if (headerStr.includes(keyword.toLowerCase())) {
+                            columnMap[field] = index;
+                            console.log(`找到筛选字段: ${field} -> 列${index} (${header})`);
+                        }
+                    });
+                });
+            });
+
+            return columnMap;
+        }
+
+        // 提取筛选选项
+        function extractFilterOptions(data, columnMap) {
+            const options = {
+                org_level2: new Set(),
+                org_level3: new Set(),
+                org_level4: new Set(),
+                job_level: new Set(),
+                period: new Set()
+            };
+
+            for (let i = 1; i < data.length; i++) {
+                const row = data[i];
+                if (!row || row.length === 0) continue;
+
+                // 提取各字段的值
+                Object.keys(options).forEach(field => {
+                    const colIndex = columnMap[field];
+                    if (colIndex !== undefined && row[colIndex]) {
+                        const value = String(row[colIndex]).trim();
+                        if (value) {
+                            options[field].add(value);
+                        }
+                    }
+                });
+            }
+
+            return options;
+        }
+
+        // 更新筛选下拉框
+        function updateFilterDropdowns(budgetOptions, forecastOptions) {
+            const filterFields = ['org_level2', 'org_level3', 'org_level4', 'job_level'];
+
+            filterFields.forEach(field => {
+                const selectElement = document.getElementById(`filter_${field}`);
+                if (!selectElement) return;
+
+                // 合并预算和滚测的选项
+                const combinedOptions = new Set([
+                    ...Array.from(budgetOptions[field] || []),
+                    ...Array.from(forecastOptions[field] || [])
+                ]);
+
+                // 清空现有选项（保留"全部"）
+                selectElement.innerHTML = '<option value="">全部</option>';
+
+                // 添加选项
+                const sortedOptions = Array.from(combinedOptions).sort();
+                sortedOptions.forEach(option => {
+                    const optionElement = document.createElement('option');
+                    optionElement.value = option;
+                    optionElement.textContent = option;
+                    selectElement.appendChild(optionElement);
+                });
+
+                // 恢复之前保存的选择
+                if (currentFilters[field]) {
+                    selectElement.value = currentFilters[field];
+                }
+            });
+
+            console.log('筛选下拉框已更新');
+        }
+
+        // 应用筛选
+        function applyFilters() {
+            // 读取当前筛选条件
+            currentFilters = {
+                employee_group: document.getElementById('filter_employee_group').value,
+                org_level2: document.getElementById('filter_org_level2').value,
+                org_level3: document.getElementById('filter_org_level3').value,
+                org_level4: document.getElementById('filter_org_level4').value,
+                period: document.getElementById('filter_period').value
+            };
+
+            console.log('应用筛选条件:', currentFilters);
+
+            // 保存筛选条件
+            saveFilters();
+
+            // 重新分析数据
+            if (budgetData && forecastData) {
+                analyzeData();
+            }
+        }
+
+        // 清除筛选
+        function clearFilters() {
+            currentFilters = {};
+
+            // 清空所有筛选框
+            ['employee_group', 'org_level2', 'org_level3', 'org_level4', 'period'].forEach(field => {
+                const element = document.getElementById(`filter_${field}`);
+                if (element) {
+                    element.value = '';
+                }
+            });
+
+            // 清除保存的筛选条件
+            localStorage.removeItem('budget_filters');
+
+            console.log('筛选条件已清除');
+
+            // 重新分析数据
+            if (budgetData && forecastData) {
+                analyzeData();
+            }
+        }
+
+        // 检查行是否符合筛选条件
+        function matchesFilters(row, columnMap) {
+            // 检查所有筛选条件（包括员工组）
+            for (const [field, value] of Object.entries(currentFilters)) {
+                if (!value) continue; // 跳过空筛选条件
+
+                const colIndex = columnMap[field];
+                if (colIndex === undefined) continue;
+
+                const rowValue = row[colIndex] ? String(row[colIndex]).trim() : '';
+
+                // 对于员工组，使用包含匹配
+                if (field === 'employee_group') {
+                    if (!rowValue.includes(value)) {
+                        return false;
+                    }
+                } else {
+                    // 其他字段使用精确匹配
+                    if (rowValue !== value) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        // 文件上传处理
+        const budgetFileInput = document.getElementById('budgetFileInput');
+        const forecastFileInput = document.getElementById('forecastFileInput');
+        const actualCostFileInput = document.getElementById('actualCostFileInput');
+        const monthlyPredictFileInput = document.getElementById('monthlyPredictFileInput');
+        const budgetUploadArea = document.getElementById('budgetUploadArea');
+        const forecastUploadArea = document.getElementById('forecastUploadArea');
+        const actualCostUploadArea = document.getElementById('actualCostUploadArea');
+        const monthlyPredictUploadArea = document.getElementById('monthlyPredictUploadArea');
+
+        // 年度预算文件上传
+        budgetFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleBudgetFile(e.target.files[0]);
+            }
+        });
+
+        budgetUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            budgetUploadArea.classList.add('drag-over');
+        });
+
+        budgetUploadArea.addEventListener('dragleave', () => {
+            budgetUploadArea.classList.remove('drag-over');
+        });
+
+        budgetUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            budgetUploadArea.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) {
+                handleBudgetFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // 月度滚测文件上传
+        forecastFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleForecastFile(e.target.files[0]);
+            }
+        });
+
+        forecastUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            forecastUploadArea.classList.add('drag-over');
+        });
+
+        forecastUploadArea.addEventListener('dragleave', () => {
+            forecastUploadArea.classList.remove('drag-over');
+        });
+
+        forecastUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            forecastUploadArea.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) {
+                handleForecastFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // 处理年度预算文件
+        function handleBudgetFile(file) {
+            document.getElementById('budgetFileName').textContent = `✓ ${file.name}`;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    budgetData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                    // 识别筛选字段列
+                    budgetColumnMap = identifyFilterColumns(budgetData[0]);
+
+                    // 提取筛选选项
+                    const budgetOptions = extractFilterOptions(budgetData, budgetColumnMap);
+
+                    // 如果滚测数据也已加载，更新筛选下拉框
+                    if (forecastData) {
+                        const forecastOptions = extractFilterOptions(forecastData, forecastColumnMap);
+                        updateFilterDropdowns(budgetOptions, forecastOptions);
+
+                        // 提取周期选项
+                        updatePeriodOptions();
+                    }
+
+                    checkAnalyzeReady();
+                } catch (error) {
+                    alert('读取文件失败: ' + error.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 处理月度滚测文件
+        function handleForecastFile(file) {
+            document.getElementById('forecastFileName').textContent = `✓ ${file.name}`;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    forecastData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                    // 识别筛选字段列
+                    forecastColumnMap = identifyFilterColumns(forecastData[0]);
+
+                    // 提取筛选选项
+                    const forecastOptions = extractFilterOptions(forecastData, forecastColumnMap);
+
+                    // 如果预算数据也已加载，更新筛选下拉框
+                    if (budgetData) {
+                        const budgetOptions = extractFilterOptions(budgetData, budgetColumnMap);
+                        updateFilterDropdowns(budgetOptions, forecastOptions);
+
+                        // 提取周期选项
+                        updatePeriodOptions();
+                    }
+
+                    checkAnalyzeReady();
+                } catch (error) {
+                    alert('读取文件失败: ' + error.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 实际成本文件上传
+        actualCostFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleActualCostFile(e.target.files[0]);
+            }
+            // 重置input，允许重复上传同一文件
+            e.target.value = '';
+        });
+
+        actualCostUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            actualCostUploadArea.classList.add('drag-over');
+        });
+
+        actualCostUploadArea.addEventListener('dragleave', () => {
+            actualCostUploadArea.classList.remove('drag-over');
+        });
+
+        actualCostUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            actualCostUploadArea.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) {
+                handleActualCostFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // 本月预测成本文件上传
+        monthlyPredictFileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleMonthlyPredictFile(e.target.files[0]);
+            }
+            // 重置input，允许重复上传同一文件
+            e.target.value = '';
+        });
+
+        monthlyPredictUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            monthlyPredictUploadArea.classList.add('drag-over');
+        });
+
+        monthlyPredictUploadArea.addEventListener('dragleave', () => {
+            monthlyPredictUploadArea.classList.remove('drag-over');
+        });
+
+        monthlyPredictUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            monthlyPredictUploadArea.classList.remove('drag-over');
+            if (e.dataTransfer.files.length > 0) {
+                handleMonthlyPredictFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // 处理本月预测成本文件
+        function handleMonthlyPredictFile(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const sheetData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                    // 存储本月预测数据
+                    monthlyPredictData = sheetData;
+
+                    // 更新显示
+                    displayMonthlyPredictFile(file.name);
+
+                    console.log('本月预测成本数据已上传:', file.name);
+
+                    // 重新分析数据
+                    if (budgetData && forecastData) {
+                        analyzeData();
+                    }
+
+                } catch (error) {
+                    alert('读取文件失败: ' + error.message);
+                    console.error(error);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 显示已上传的本月预测文件
+        function displayMonthlyPredictFile(fileName) {
+            monthlyPredictUploadArea.innerHTML = `
+                <div class="text-center">
+                    <i class="fas fa-file-excel fa-2x mb-2" style="color: var(--lixiang-green-60);"></i>
+                    <h6 class="mb-1">${fileName}</h6>
+                    <button class="btn btn-sm btn-outline-danger mt-2" onclick="clearMonthlyPredictFile()">
+                        <i class="fas fa-trash me-1"></i>清除
+                    </button>
+                </div>
+            `;
+        }
+
+        // 清除本月预测文件
+        function clearMonthlyPredictFile() {
+            monthlyPredictData = null;
+            monthlyPredictUploadArea.innerHTML = `
+                <i class="fas fa-cloud-upload-alt fa-2x mb-2"></i>
+                <h6>上传本月预测</h6>
+                <input type="file" id="monthlyPredictFileInput" accept=".xlsx,.xls" style="display: none;">
+                <button class="btn btn-primary btn-sm" onclick="document.getElementById('monthlyPredictFileInput').click()">
+                    选择文件
+                </button>
+            `;
+
+            console.log('本月预测成本数据已清除');
+
+            // 重新绑定事件监听器
+            const newInput = document.getElementById('monthlyPredictFileInput');
+            newInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleMonthlyPredictFile(e.target.files[0]);
+                }
+                e.target.value = '';
+            });
+
+            // 重新分析数据
+            if (budgetData && forecastData) {
+                analyzeData();
+            }
+        }
+
+        // 处理实际成本文件
+        function handleActualCostFile(file) {
+            // 弹出月份选择对话框
+            const monthOptions = [];
+            for (let i = 1; i <= 12; i++) {
+                monthOptions.push(`<option value="${i}">${i}月</option>`);
+            }
+
+            const dialogHtml = `
+                <div style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;" id="monthSelectDialog">
+                    <div style="background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3); max-width: 400px; width: 90%;">
+                        <h5 style="margin-bottom: 20px; color: var(--lixiang-green-primary);">
+                            <i class="fas fa-calendar-alt me-2"></i>选择月份
+                        </h5>
+                        <p style="margin-bottom: 15px; font-size: 0.9rem; color: #666;">
+                            <i class="fas fa-file-excel me-2"></i>
+                            <strong>${file.name}</strong>
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label" style="font-weight: 600;">请选择该文件对应的月份：</label>
+                            <select class="form-select" id="actualCostMonthSelect">
+                                ${monthOptions.join('')}
+                            </select>
+                        </div>
+                        <div class="d-flex gap-2 justify-content-end">
+                            <button class="btn btn-secondary" onclick="cancelActualCostUpload()">
+                                <i class="fas fa-times me-1"></i>取消
+                            </button>
+                            <button class="btn btn-primary" onclick="confirmActualCostUpload()">
+                                <i class="fas fa-check me-1"></i>确认
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.insertAdjacentHTML('beforeend', dialogHtml);
+
+            // 保存文件到临时变量
+            window.tempActualCostFile = file;
+        }
+
+        // 取消上传实际成本
+        function cancelActualCostUpload() {
+            const dialog = document.getElementById('monthSelectDialog');
+            if (dialog) {
+                dialog.remove();
+            }
+            window.tempActualCostFile = null;
+        }
+
+        // 确认上传实际成本
+        function confirmActualCostUpload() {
+            const monthSelect = document.getElementById('actualCostMonthSelect');
+            const selectedMonth = parseInt(monthSelect.value);
+            const file = window.tempActualCostFile;
+
+            if (!file) {
+                alert('文件不存在');
+                return;
+            }
+
+            // 关闭对话框
+            const dialog = document.getElementById('monthSelectDialog');
+            if (dialog) {
+                dialog.remove();
+            }
+
+            // 读取文件
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const sheetData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                    // 检查是否已有该月份的数据，如果有则替换
+                    const existingIndex = actualCostDataArray.findIndex(item => item.month === selectedMonth);
+
+                    if (existingIndex !== -1) {
+                        // 替换现有数据
+                        actualCostDataArray[existingIndex] = {
+                            month: selectedMonth,
+                            data: sheetData,
+                            fileName: file.name
+                        };
+                    } else {
+                        // 添加新数据
+                        actualCostDataArray.push({
+                            month: selectedMonth,
+                            data: sheetData,
+                            fileName: file.name
+                        });
+                    }
+
+                    // 按月份排序
+                    actualCostDataArray.sort((a, b) => a.month - b.month);
+
+                    // 更新显示
+                    displayActualCostFiles();
+
+                    console.log(`实际成本数据已添加: ${selectedMonth}月`, file.name);
+
+                } catch (error) {
+                    alert('读取文件失败: ' + error.message);
+                    console.error(error);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+
+            window.tempActualCostFile = null;
+        }
+
+        // 显示已上传的实际成本文件列表
+        function displayActualCostFiles() {
+            const listContainer = document.getElementById('actualCostFilesList');
+
+            if (actualCostDataArray.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center text-muted py-2" style="font-size: 0.85rem;">
+                        <i class="fas fa-info-circle me-1"></i>
+                        暂无上传的实际成本数据
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="list-group">';
+            actualCostDataArray.forEach((item, index) => {
+                html += `
+                    <div class="list-group-item d-flex justify-content-between align-items-center" style="padding: 10px; font-size: 0.85rem;">
+                        <div>
+                            <span class="badge" style="background: var(--lixiang-green-secondary); margin-right: 8px;">${item.month}月</span>
+                            <i class="fas fa-file-excel me-1" style="color: var(--lixiang-green-60);"></i>
+                            <span style="font-size: 0.8rem;">${item.fileName}</span>
+                        </div>
+                        <button class="btn btn-sm btn-outline-danger" onclick="removeActualCostFile(${index})" style="padding: 2px 8px;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            html += '</div>';
+
+            listContainer.innerHTML = html;
+        }
+
+        // 删除实际成本文件
+        function removeActualCostFile(index) {
+            if (confirm(`确定要删除${actualCostDataArray[index].month}月的实际成本数据吗？`)) {
+                actualCostDataArray.splice(index, 1);
+                displayActualCostFiles();
+                console.log('实际成本数据已删除');
+            }
+        }
+
+        // 更新周期选项
+        function updatePeriodOptions() {
+            const periodSelect = document.getElementById('filter_period');
+            if (!periodSelect || !budgetData) return;
+
+            const budgetHeaders = budgetData[0];
+            const periodColIndex = findPeriodColumn(budgetHeaders);
+
+            if (periodColIndex === -1) return;
+
+            const periods = new Set();
+
+            // 从预算数据中提取周期
+            for (let i = 1; i < budgetData.length; i++) {
+                const row = budgetData[i];
+                if (row && row[periodColIndex]) {
+                    const periodValue = String(row[periodColIndex]).trim();
+                    if (periodValue) {
+                        periods.add(periodValue);
+                    }
+                }
+            }
+
+            // 从滚测数据中提取周期
+            if (forecastData) {
+                const forecastHeaders = forecastData[0];
+                const forecastPeriodColIndex = findPeriodColumn(forecastHeaders);
+
+                if (forecastPeriodColIndex !== -1) {
+                    for (let i = 1; i < forecastData.length; i++) {
+                        const row = forecastData[i];
+                        if (row && row[forecastPeriodColIndex]) {
+                            const periodValue = String(row[forecastPeriodColIndex]).trim();
+                            if (periodValue) {
+                                periods.add(periodValue);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 更新周期下拉框
+            periodSelect.innerHTML = '<option value="">全部</option>';
+            const sortedPeriods = Array.from(periods).sort();
+            sortedPeriods.forEach(period => {
+                const option = document.createElement('option');
+                option.value = period;
+                option.textContent = period;
+                periodSelect.appendChild(option);
+            });
+
+            // 恢复之前保存的选择
+            if (currentFilters.period) {
+                periodSelect.value = currentFilters.period;
+            }
+
+            console.log('周期选项已更新:', sortedPeriods);
+        }
+
+        // 检查是否可以开始分析
+        function checkAnalyzeReady() {
+            if (budgetData && forecastData) {
+                document.getElementById('analyzeBtn').disabled = false;
+            }
+        }
+
+        // 识别周期列
+        function findPeriodColumn(headers) {
+            console.log('所有表头:', headers); // 调试输出
+
+            for (let i = 0; i < headers.length; i++) {
+                const header = headers[i];
+                if (header) {
+                    // 转换为字符串并去除空格，转小写
+                    const headerStr = String(header).trim().toLowerCase();
+                    console.log(`列${i}: "${header}" -> "${headerStr}"`); // 调试输出
+
+                    // 检查是否包含"周期"
+                    if (headerStr.includes('周期') ||
+                        headerStr.includes('period') ||
+                        headerStr.includes('月份') ||
+                        headerStr.includes('month')) {
+                        console.log(`找到周期列: 索引${i}, 列名"${header}"`);
+                        return i;
+                    }
+                }
+            }
+
+            console.log('未找到周期列');
+            return -1;
+        }
+
+        // 从周期值中提取月份
+        function extractMonth(periodValue) {
+            if (!periodValue) return null;
+
+            const str = String(periodValue).trim();
+            console.log(`提取月份: "${periodValue}" -> "${str}"`);
+
+            // 匹配 "2026-01"、"2026/01"、"202601" 等格式
+            const match1 = str.match(/\d{4}[-/]?(\d{1,2})/);
+            if (match1) {
+                const month = parseInt(match1[1]);
+                console.log(`  匹配格式1: ${month}月`);
+                return month + '月';
+            }
+
+            // 匹配 "1月"、"01月" 等格式
+            const match2 = str.match(/(\d{1,2})月/);
+            if (match2) {
+                const month = parseInt(match2[1]);
+                console.log(`  匹配格式2: ${month}月`);
+                return month + '月';
+            }
+
+            // 匹配纯数字 1-12
+            const num = parseInt(str);
+            if (!isNaN(num) && num >= 1 && num <= 12) {
+                console.log(`  匹配格式3: ${num}月`);
+                return num + '月';
+            }
+
+            console.log(`  无法识别月份格式`);
+            return null;
+        }
+
+        // 查找金额列（排除周期列）
+        function findAmountColumns(headers, periodColIndex) {
+            console.log('查找金额列，排除周期列索引:', periodColIndex);
+            console.log('当前测算维度:', calculationDimension);
+
+            let targetColumn = -1;
+
+            if (calculationDimension === 'labor_cost') {
+                // 人力成本维度 - 只找"人力成本"这一列
+                for (let i = 0; i < headers.length; i++) {
+                    if (i === periodColIndex) continue;
+                    const header = headers[i];
+                    if (!header) continue;
+
+                    const headerStr = String(header).trim().toLowerCase();
+
+                    // 精确匹配"人力成本"列
+                    if (headerStr.includes('人力成本') || headerStr.includes('labor cost')) {
+                        targetColumn = i;
+                        console.log(`  找到人力成本列: 索引${i}, 列名"${header}"`);
+                        break; // 只取第一个匹配的列
+                    }
+                }
+
+                // 如果没找到，尝试查找包含"成本"的列
+                if (targetColumn === -1) {
+                    for (let i = 0; i < headers.length; i++) {
+                        if (i === periodColIndex) continue;
+                        const header = headers[i];
+                        if (!header) continue;
+
+                        const headerStr = String(header).trim().toLowerCase();
+                        if (headerStr.includes('成本') || headerStr.includes('cost')) {
+                            targetColumn = i;
+                            console.log(`  (备用)找到成本列: 索引${i}, 列名"${header}"`);
+                            break;
+                        }
+                    }
+                }
+
+                return targetColumn !== -1 ? [targetColumn] : [];
+
+            } else if (calculationDimension === 'detailed') {
+                // 仅蓝领加班费维度 - 只查找特定列"人力成本/现金/加班费-工资包/平日加班费"
+                for (let i = 0; i < headers.length; i++) {
+                    if (i === periodColIndex) continue;
+                    const header = headers[i];
+                    if (!header) continue;
+
+                    const headerStr = String(header).trim();
+
+                    // 精确匹配"人力成本/现金/加班费-工资包/平日加班费"列
+                    if (headerStr.includes('人力成本') &&
+                        headerStr.includes('现金') &&
+                        headerStr.includes('加班费') &&
+                        headerStr.includes('工资包') &&
+                        headerStr.includes('平日加班费')) {
+                        targetColumn = i;
+                        console.log(`  找到蓝领加班费列: 索引${i}, 列名"${header}"`);
+                        break; // 只取第一个匹配的列
+                    }
+                }
+
+                return targetColumn !== -1 ? [targetColumn] : [];
+            }
+
+            console.log('未找到匹配的金额列');
+            return [];
+        }
+
+        // 数据分析
+        function analyzeData() {
+            document.getElementById('loading').style.display = 'block';
+
+            setTimeout(() => {
+                try {
+                    // 获取表头
+                    const budgetHeaders = budgetData[0];
+                    const forecastHeaders = forecastData[0];
+
+                    // 识别周期列
+                    const budgetPeriodCol = findPeriodColumn(budgetHeaders);
+                    const forecastPeriodCol = findPeriodColumn(forecastHeaders);
+
+                    if (budgetPeriodCol === -1) {
+                        const headerList = budgetHeaders.filter(h => h).map((h, i) => `${i}: ${h}`).join('\n');
+                        alert(`未能识别到年度预算文件的"周期"列\n\n请确保Excel中有包含以下关键词的列名：\n- 周期\n- 月份\n- period\n- month\n\n当前表头:\n${headerList}`);
+                        document.getElementById('loading').style.display = 'none';
+                        return;
+                    }
+
+                    if (forecastPeriodCol === -1) {
+                        const headerList = forecastHeaders.filter(h => h).map((h, i) => `${i}: ${h}`).join('\n');
+                        alert(`未能识别到月度滚测文件的"周期"列\n\n请确保Excel中有包含以下关键词的列名：\n- 周期\n- 月份\n- period\n- month\n\n当前表头:\n${headerList}`);
+                        document.getElementById('loading').style.display = 'none';
+                        return;
+                    }
+
+                    // 查找金额列
+                    const budgetAmountCols = findAmountColumns(budgetHeaders, budgetPeriodCol);
+                    const forecastAmountCols = findAmountColumns(forecastHeaders, forecastPeriodCol);
+
+                    // 按月份汇总数据
+                    const budgetByMonth = {};
+                    const forecastByMonth = {};
+
+                    // 处理预算数据
+                    console.log('开始处理预算数据，周期列索引:', budgetPeriodCol);
+                    let filteredBudgetCount = 0;
+                    let totalBudgetCount = 0;
+
+                    for (let i = 1; i < budgetData.length; i++) {
+                        const row = budgetData[i];
+                        if (!row || row.length === 0) continue;
+
+                        totalBudgetCount++;
+
+                        // 应用筛选条件
+                        if (!matchesFilters(row, budgetColumnMap)) {
+                            continue;
+                        }
+
+                        // 应用周期筛选
+                        if (currentFilters.period) {
+                            const rowPeriod = row[budgetPeriodCol] ? String(row[budgetPeriodCol]).trim() : '';
+                            if (rowPeriod !== currentFilters.period) {
+                                continue;
+                            }
+                        }
+
+                        filteredBudgetCount++;
+
+                        const periodValue = row[budgetPeriodCol];
+                        const month = extractMonth(periodValue);
+
+                        if (month) {
+                            if (!budgetByMonth[month]) {
+                                budgetByMonth[month] = 0;
+                            }
+
+                            // 汇总该行所有金额列的数据
+                            budgetAmountCols.forEach(colIndex => {
+                                const val = parseFloat(row[colIndex]);
+                                if (!isNaN(val)) {
+                                    budgetByMonth[month] += val;
+                                }
+                            });
+                        }
+                    }
+                    console.log(`预算数据: 总行数${totalBudgetCount}, 筛选后${filteredBudgetCount}行`);
+                    console.log('预算数据按月汇总:', budgetByMonth);
+
+                    // 处理滚测数据
+                    console.log('开始处理滚测数据，周期列索引:', forecastPeriodCol);
+                    let filteredForecastCount = 0;
+                    let totalForecastCount = 0;
+
+                    for (let i = 1; i < forecastData.length; i++) {
+                        const row = forecastData[i];
+                        if (!row || row.length === 0) continue;
+
+                        totalForecastCount++;
+
+                        // 应用筛选条件
+                        if (!matchesFilters(row, forecastColumnMap)) {
+                            continue;
+                        }
+
+                        // 应用周期筛选
+                        if (currentFilters.period) {
+                            const rowPeriod = row[forecastPeriodCol] ? String(row[forecastPeriodCol]).trim() : '';
+                            if (rowPeriod !== currentFilters.period) {
+                                continue;
+                            }
+                        }
+
+                        filteredForecastCount++;
+
+                        const periodValue = row[forecastPeriodCol];
+                        const month = extractMonth(periodValue);
+
+                        if (month) {
+                            if (!forecastByMonth[month]) {
+                                forecastByMonth[month] = 0;
+                            }
+
+                            // 汇总该行所有金额列的数据
+                            forecastAmountCols.forEach(colIndex => {
+                                const val = parseFloat(row[colIndex]);
+                                if (!isNaN(val)) {
+                                    forecastByMonth[month] += val;
+                                }
+                            });
+                        }
+                    }
+                    console.log(`滚测数据: 总行数${totalForecastCount}, 筛选后${filteredForecastCount}行`);
+                    console.log('滚测数据按月汇总:', forecastByMonth);
+
+                    // 处理实际成本数据
+                    const actualCostByMonth = {};
+                    console.log('开始处理实际成本数据，共', actualCostDataArray.length, '个文件');
+
+                    actualCostDataArray.forEach(item => {
+                        const { month, data } = item;
+                        const headers = data[0];
+
+                        // 根据测算维度查找对应的成本列
+                        let costColumnIndex = -1;
+
+                        if (calculationDimension === 'labor_cost') {
+                            // 人力成本维度 - 查找"人工成本"或"人力成本"列
+                            for (let i = 0; i < headers.length; i++) {
+                                const header = headers[i];
+                                if (!header) continue;
+
+                                const headerStr = String(header).trim().toLowerCase();
+
+                                // 精确匹配"人工成本"列
+                                if (headerStr.includes('人工成本') || headerStr.includes('labor cost')) {
+                                    costColumnIndex = i;
+                                    console.log(`  ${month}月 找到人工成本列: 索引${i}, 列名"${header}"`);
+                                    break;
+                                }
+                            }
+
+                            // 如果没找到"人工成本"，尝试找"人力成本"
+                            if (costColumnIndex === -1) {
+                                for (let i = 0; i < headers.length; i++) {
+                                    const header = headers[i];
+                                    if (!header) continue;
+
+                                    const headerStr = String(header).trim().toLowerCase();
+                                    if (headerStr.includes('人力成本') || headerStr.includes('成本')) {
+                                        costColumnIndex = i;
+                                        console.log(`  ${month}月 (备用)找到成本列: 索引${i}, 列名"${header}"`);
+                                        break;
+                                    }
+                                }
+                            }
+                        } else if (calculationDimension === 'detailed') {
+                            // 仅蓝领加班费维度 - 查找"平日加班费"列
+                            for (let i = 0; i < headers.length; i++) {
+                                const header = headers[i];
+                                if (!header) continue;
+
+                                const headerStr = String(header).trim();
+
+                                // 精确匹配包含"平日加班费"的列
+                                if (headerStr.includes('平日加班费') ||
+                                    (headerStr.includes('加班费') && headerStr.includes('平日'))) {
+                                    costColumnIndex = i;
+                                    console.log(`  ${month}月 找到平日加班费列: 索引${i}, 列名"${header}"`);
+                                    break;
+                                }
+                            }
+
+                            // 如果没找到精确匹配，尝试查找包含"加班费"的列
+                            if (costColumnIndex === -1) {
+                                for (let i = 0; i < headers.length; i++) {
+                                    const header = headers[i];
+                                    if (!header) continue;
+
+                                    const headerStr = String(header).trim();
+                                    if (headerStr.includes('加班费')) {
+                                        costColumnIndex = i;
+                                        console.log(`  ${month}月 (备用)找到加班费列: 索引${i}, 列名"${header}"`);
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (costColumnIndex === -1) {
+                            console.warn(`  ${month}月 未找到人工成本列`);
+                            return;
+                        }
+
+                        // 识别筛选字段列
+                        const actualCostColumnMap = identifyFilterColumns(headers);
+                        console.log(`  ${month}月 实际成本列映射:`, actualCostColumnMap);
+
+                        // 汇总该月的人工成本（只统计蓝领）
+                        let monthlyCostTotal = 0;
+                        let filteredCount = 0;
+                        let totalCount = 0;
+
+                        for (let i = 1; i < data.length; i++) {
+                            const row = data[i];
+                            if (!row || row.length === 0) continue;
+
+                            totalCount++;
+
+                            // 应用筛选条件（包括蓝领筛选）
+                            if (!matchesFilters(row, actualCostColumnMap)) {
+                                continue;
+                            }
+
+                            filteredCount++;
+
+                            const costValue = parseFloat(row[costColumnIndex]);
+                            if (!isNaN(costValue)) {
+                                monthlyCostTotal += costValue;
+                            }
+                        }
+
+                        const monthKey = month + '月';
+                        actualCostByMonth[monthKey] = monthlyCostTotal;
+
+                        console.log(`  ${month}月实际成本: 总行数${totalCount}, 筛选后${filteredCount}行, 合计${monthlyCostTotal.toFixed(2)}`);
+                    });
+
+                    console.log('实际成本数据按月汇总:', actualCostByMonth);
+
+                    // 合并月份并计算差异
+                    const allMonths = new Set([
+                        ...Object.keys(budgetByMonth),
+                        ...Object.keys(forecastByMonth),
+                        ...Object.keys(actualCostByMonth)
+                    ]);
+
+                    // 按月份排序
+                    const sortedMonths = Array.from(allMonths).sort((a, b) => {
+                        const monthA = parseInt(a.replace('月', ''));
+                        const monthB = parseInt(b.replace('月', ''));
+                        return monthA - monthB;
+                    });
+
+                    const monthlyComparison = [];
+
+                    sortedMonths.forEach(month => {
+                        const budgetSum = budgetByMonth[month] || 0;
+                        const forecastSum = forecastByMonth[month] || 0;
+                        const actualCostSum = actualCostByMonth[month] || 0;
+
+                        const variance = forecastSum - budgetSum;
+                        const variancePct = budgetSum !== 0 ? (variance / budgetSum * 100) : 0;
+                        const achievementRate = budgetSum !== 0 ? (forecastSum / budgetSum * 100) : 0;
+
+                        monthlyComparison.push({
+                            month: month,
+                            budget: budgetSum,
+                            forecast: forecastSum,
+                            actualCost: actualCostSum,
+                            variance: variance,
+                            variancePct: variancePct,
+                            achievementRate: achievementRate
+                        });
+                    });
+
+                    if (monthlyComparison.length === 0) {
+                        alert('没有找到可对比的月份数据');
+                        document.getElementById('loading').style.display = 'none';
+                        return;
+                    }
+
+                    // 计算整体达标率：只计算滚测数据存在的月份
+                    // 滚测成本合计 / 对应月份的预算成本合计
+                    let totalForecast = 0;
+                    let totalBudgetForForecast = 0;
+                    monthlyComparison.forEach(m => {
+                        // 只计算有滚测数据的月份
+                        if (m.forecast > 0) {
+                            totalForecast += m.forecast;
+                            totalBudgetForForecast += m.budget;
+                        }
+                    });
+                    const overallAchievementRate = totalBudgetForForecast !== 0 ? (totalForecast / totalBudgetForForecast * 100) : 0;
+
+                    // 计算本月差异（第一个月的差异）
+                    console.log('===== 本月差异计算 =====');
+                    console.log('月度对比数据:', monthlyComparison);
+                    console.log(`预算金额列数量: ${budgetAmountCols.length}, 索引:`, budgetAmountCols);
+                    console.log(`滚测金额列数量: ${forecastAmountCols.length}, 索引:`, forecastAmountCols);
+
+                    if (monthlyComparison.length > 0) {
+                        const firstMonthData = monthlyComparison[0];
+                        console.log(`第一个月: ${firstMonthData.month}`);
+                        console.log(`  预算成本: ${firstMonthData.budget.toFixed(2)}`);
+                        console.log(`  滚测成本: ${firstMonthData.forecast.toFixed(2)}`);
+                        console.log(`  本月差异 (滚测-预算): ${firstMonthData.variance.toFixed(2)}`);
+
+                        // 额外验证：检查第一个月的原始数据
+                        const firstMonth = firstMonthData.month;
+                        console.log(`\n验证第一个月(${firstMonth})的原始数据：`);
+
+                        // 检查预算数据
+                        let budgetCheck = 0;
+                        let budgetRowCount = 0;
+                        for (let i = 1; i < budgetData.length; i++) {
+                            const row = budgetData[i];
+                            if (!row || row.length === 0) continue;
+
+                            const periodValue = row[budgetPeriodCol];
+                            const month = extractMonth(periodValue);
+
+                            if (month === firstMonth && matchesFilters(row, budgetColumnMap)) {
+                                budgetAmountCols.forEach(colIndex => {
+                                    const val = parseFloat(row[colIndex]);
+                                    if (!isNaN(val)) {
+                                        budgetCheck += val;
+                                        budgetRowCount++;
+                                    }
+                                });
+                            }
+                        }
+                        console.log(`  预算数据验证: ${budgetCheck.toFixed(2)} (${budgetRowCount}个值)`);
+
+                        // 检查滚测数据
+                        let forecastCheck = 0;
+                        let forecastRowCount = 0;
+                        for (let i = 1; i < forecastData.length; i++) {
+                            const row = forecastData[i];
+                            if (!row || row.length === 0) continue;
+
+                            const periodValue = row[forecastPeriodCol];
+                            const month = extractMonth(periodValue);
+
+                            if (month === firstMonth && matchesFilters(row, forecastColumnMap)) {
+                                forecastAmountCols.forEach(colIndex => {
+                                    const val = parseFloat(row[colIndex]);
+                                    if (!isNaN(val)) {
+                                        forecastCheck += val;
+                                        forecastRowCount++;
+                                    }
+                                });
+                            }
+                        }
+                        console.log(`  滚测数据验证: ${forecastCheck.toFixed(2)} (${forecastRowCount}个值)`);
+                        console.log(`  差异验证: ${(forecastCheck - budgetCheck).toFixed(2)}`);
+                    }
+                    const currentMonthVariance = monthlyComparison.length > 0 ? monthlyComparison[0].variance : 0;
+
+                    // 计算当月HC数（滚测数据第一个月的全职HC合计）
+                    console.log('===== 当月HC数计算 =====');
+                    let currentMonthHC = 0;
+                    if (forecastData) {
+                        const forecastHeaders = forecastData[0];
+                        const forecastPeriodColIndex = findPeriodColumn(forecastHeaders);
+
+                        // 查找"全职HC"或"全职HC数量"列
+                        let fullTimeHCColIndex = -1;
+                        console.log('===== 查找全职HC列 =====');
+                        for (let i = 0; i < forecastHeaders.length; i++) {
+                            const header = forecastHeaders[i];
+                            if (header) {
+                                const headerStr = String(header).trim();
+                                const headerLower = headerStr.toLowerCase();
+
+                                // 匹配各种可能的全职HC列名
+                                if (headerStr.includes('全职HC数量') ||
+                                    headerStr.includes('全职HC数') ||
+                                    headerStr.includes('全职 HC 数量') ||
+                                    headerStr.includes('全职 HC 数') ||
+                                    headerStr.includes('全职HC') ||
+                                    headerStr.includes('全职hc') ||
+                                    headerStr.includes('全职 HC') ||
+                                    headerStr === '全职HC' ||
+                                    headerLower.includes('fulltime hc') ||
+                                    headerLower.includes('full time hc') ||
+                                    headerLower.includes('full-time hc')) {
+                                    fullTimeHCColIndex = i;
+                                    console.log(`✓ 找到全职HC列: 索引${i}, 列名"${header}"`);
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (fullTimeHCColIndex === -1) {
+                            console.warn('⚠️ 未找到全职HC列！');
+                            console.log('可用的列有：');
+                            forecastHeaders.forEach((h, idx) => {
+                                if (h && idx !== forecastPeriodColIndex) {
+                                    console.log(`  列${idx}: "${h}"`);
+                                }
+                            });
+                        }
+
+                        if (fullTimeHCColIndex !== -1 && forecastPeriodColIndex !== -1 && monthlyComparison.length > 0) {
+                            // 获取第一个月的周期值
+                            const firstMonth = monthlyComparison[0].month; // 如 "4月"
+                            console.log(`第一个月: ${firstMonth}`);
+                            console.log(`全职HC列索引: ${fullTimeHCColIndex}`);
+                            console.log(`周期列索引: ${forecastPeriodColIndex}`);
+
+                            // 遍历滚测数据，找到第一个月的所有行并求和
+                            let matchedRows = 0;
+                            for (let i = 1; i < forecastData.length; i++) {
+                                const row = forecastData[i];
+                                if (!row || row.length === 0) continue;
+
+                                // 检查是否是第一个月的数据
+                                const periodValue = row[forecastPeriodColIndex];
+                                const extractedMonth = extractMonth(periodValue);
+
+                                if (extractedMonth === firstMonth) {
+                                    // 应用筛选条件
+                                    if (matchesFilters(row, forecastColumnMap)) {
+                                        const hcValue = parseFloat(row[fullTimeHCColIndex]);
+                                        if (!isNaN(hcValue)) {
+                                            currentMonthHC += hcValue;
+                                            matchedRows++;
+                                            if (matchedRows <= 3) {
+                                                console.log(`  行${i}: 周期=${periodValue}, HC=${hcValue}`);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            console.log(`第一个月${firstMonth}的全职HC合计: ${currentMonthHC} (匹配${matchedRows}行)`);
+                        } else {
+                            console.warn('未找到全职HC列或周期列');
+                            if (fullTimeHCColIndex === -1) console.warn('  - 未找到全职HC列');
+                            if (forecastPeriodColIndex === -1) console.warn('  - 未找到周期列');
+                            if (monthlyComparison.length === 0) console.warn('  - 月度对比数据为空');
+                        }
+                    }
+
+                    // 收集HC数据按月对比
+                    const hcDataByMonth = [];
+
+                    // 查找预算数据的全职HC列（使用已声明的budgetHeaders）
+                    const budgetPeriodColIndexForHC = findPeriodColumn(budgetHeaders);
+                    let budgetHCColIndex = -1;
+                    for (let i = 0; i < budgetHeaders.length; i++) {
+                        const header = budgetHeaders[i];
+                        if (header) {
+                            const headerStr = String(header).trim();
+                            if (headerStr.includes('全职HC') || headerStr.includes('全职hc') ||
+                                headerStr.includes('全职 HC') || headerStr === '全职HC') {
+                                budgetHCColIndex = i;
+                                break;
+                            }
+                        }
+                    }
+
+                    // 查找滚测数据的全职HC列（使用已声明的forecastHeaders）
+                    const forecastPeriodColIndexForHC = findPeriodColumn(forecastHeaders);
+                    let forecastHCColIndex = -1;
+                    for (let i = 0; i < forecastHeaders.length; i++) {
+                        const header = forecastHeaders[i];
+                        if (header) {
+                            const headerStr = String(header).trim();
+                            if (headerStr.includes('全职HC') || headerStr.includes('全职hc') ||
+                                headerStr.includes('全职 HC') || headerStr === '全职HC') {
+                                forecastHCColIndex = i;
+                                break;
+                            }
+                        }
+                    }
+
+                    // 按月统计HC数
+                    const budgetHCByMonth = {};
+                    const forecastHCByMonth = {};
+
+                    // 统计预算HC
+                    if (budgetHCColIndex !== -1 && budgetPeriodColIndexForHC !== -1) {
+                        for (let i = 1; i < budgetData.length; i++) {
+                            const row = budgetData[i];
+                            if (!row || row.length === 0) continue;
+
+                            const periodValue = row[budgetPeriodColIndexForHC];
+                            const month = extractMonth(periodValue);
+                            if (month && matchesFilters(row, budgetColumnMap)) {
+                                const hcValue = parseFloat(row[budgetHCColIndex]);
+                                if (!isNaN(hcValue)) {
+                                    budgetHCByMonth[month] = (budgetHCByMonth[month] || 0) + hcValue;
+                                }
+                            }
+                        }
+                    }
+
+                    // 统计滚测HC
+                    if (forecastHCColIndex !== -1 && forecastPeriodColIndexForHC !== -1) {
+                        for (let i = 1; i < forecastData.length; i++) {
+                            const row = forecastData[i];
+                            if (!row || row.length === 0) continue;
+
+                            const periodValue = row[forecastPeriodColIndexForHC];
+                            const month = extractMonth(periodValue);
+                            if (month && matchesFilters(row, forecastColumnMap)) {
+                                const hcValue = parseFloat(row[forecastHCColIndex]);
+                                if (!isNaN(hcValue)) {
+                                    forecastHCByMonth[month] = (forecastHCByMonth[month] || 0) + hcValue;
+                                }
+                            }
+                        }
+                    }
+
+                    // 合并HC数据
+                    const allHCMonths = new Set([
+                        ...Object.keys(budgetHCByMonth),
+                        ...Object.keys(forecastHCByMonth)
+                    ]);
+
+                    const sortedHCMonths = Array.from(allHCMonths).sort((a, b) => {
+                        const monthA = parseInt(a.replace('月', ''));
+                        const monthB = parseInt(b.replace('月', ''));
+                        return monthA - monthB;
+                    });
+
+                    sortedHCMonths.forEach(month => {
+                        hcDataByMonth.push({
+                            month: month,
+                            budgetHC: budgetHCByMonth[month] || 0,
+                            forecastHC: forecastHCByMonth[month] || 0
+                        });
+                    });
+
+                    console.log('HC数据按月统计:', hcDataByMonth);
+
+                    // 计算实际成本达标率：实际成本合计 / 对应月份的预算成本合计
+                    let totalActualCost = 0;
+                    let totalBudgetForActual = 0;
+                    monthlyComparison.forEach(m => {
+                        // 只计算有实际成本数据的月份
+                        if (m.actualCost > 0) {
+                            totalActualCost += m.actualCost;
+                            totalBudgetForActual += m.budget;
+                        }
+                    });
+                    const actualCostAchievementRate = totalBudgetForActual !== 0 ? (totalActualCost / totalBudgetForActual * 100) : 0;
+                    console.log(`实际成本达标率: ${actualCostAchievementRate.toFixed(1)}% (实际成本: ${totalActualCost}, 对应预算: ${totalBudgetForActual})`);
+
+                    // 计算表格数据
+                    // 1. 计算所有月份的总和
+                    let totalActualCostSum = 0;
+                    let totalForecastSum = 0;
+                    let totalBudgetSum = 0;
+
+                    monthlyComparison.forEach(m => {
+                        // 实际成本和滚测成本：只计算有数据的月份
+                        if (m.actualCost > 0 || m.forecast > 0) {
+                            totalActualCostSum += m.actualCost;
+                            totalForecastSum += m.forecast;
+                        }
+                        // 年度预算成本：计算所有月份（1-12月）
+                        totalBudgetSum += m.budget;
+                    });
+
+                    // 2. 计算本月预测成本
+                    let monthlyPredictCost = 0;
+                    if (monthlyPredictData && monthlyPredictData.length > 1) {
+                        console.log('===== 开始计算本月预测成本 =====');
+                        const predictHeaders = monthlyPredictData[0];
+                        console.log('本月预测数据列标题:', predictHeaders);
+
+                        // 识别列索引
+                        const predictFilterColIndices = identifyFilterColumns(predictHeaders);
+                        console.log('本月预测筛选列索引:', predictFilterColIndices);
+
+                        // 找到成本金额列（根据测算维度）
+                        let costColumnIndex = -1;
+                        for (let i = 0; i < predictHeaders.length; i++) {
+                            const header = String(predictHeaders[i] || '').toLowerCase();
+                            if (calculationDimension === 'labor_cost') {
+                                // 查找"人工成本"或"人力成本"列
+                                if (header.includes('人工成本') || header.includes('人力成本') ||
+                                    header.includes('labor cost')) {
+                                    costColumnIndex = i;
+                                    console.log(`找到人工成本列: ${predictHeaders[i]} (索引: ${i})`);
+                                    break;
+                                }
+                            } else if (calculationDimension === 'detailed') {
+                                // 查找"平日加班费"列
+                                if (header.includes('平日加班费') ||
+                                    (header.includes('加班费') && header.includes('平日'))) {
+                                    costColumnIndex = i;
+                                    console.log(`找到平日加班费列: ${predictHeaders[i]} (索引: ${i})`);
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (costColumnIndex !== -1) {
+                            // 遍历数据行，计算符合筛选条件的成本总和
+                            for (let i = 1; i < monthlyPredictData.length; i++) {
+                                const row = monthlyPredictData[i];
+                                if (!row || row.length === 0) continue;
+
+                                // 检查是否符合筛选条件
+                                if (matchesFilters(row, predictFilterColIndices)) {
+                                    const costValue = parseFloat(row[costColumnIndex]) || 0;
+                                    monthlyPredictCost += costValue;
+                                }
+                            }
+                            console.log(`本月预测成本计算完成: ${monthlyPredictCost.toFixed(2)}`);
+                        } else {
+                            console.warn('未找到本月预测数据中的成本列');
+                        }
+                    } else {
+                        console.log('未上传本月预测数据，本月预测成本为0');
+                    }
+
+                    // 3. 计算预测达成率 = (实际成本 + 本月预测成本 + 滚测成本) / 预算成本
+                    const predictedAchievementRate = totalBudgetSum !== 0 ?
+                        ((totalActualCostSum + monthlyPredictCost + totalForecastSum) / totalBudgetSum * 100) : 0;
+
+                    console.log('===== 表格数据统计 =====');
+                    console.log(`实际发生成本总和: ${totalActualCostSum.toFixed(2)}`);
+                    console.log(`滚测成本总和: ${totalForecastSum.toFixed(2)}`);
+                    console.log(`本月预测成本: ${monthlyPredictCost.toFixed(2)}`);
+                    console.log(`年度预算成本: ${totalBudgetSum.toFixed(2)}`);
+                    console.log(`预测达成率: ${predictedAchievementRate.toFixed(2)}%`);
+
+                    // 更新表格显示
+                    function formatNumber(num) {
+                        return new Intl.NumberFormat('zh-CN', {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 0
+                        }).format(num);
+                    }
+
+                    document.getElementById('actualCostTotal').textContent = formatNumber(totalActualCostSum);
+                    document.getElementById('actualCostPercent').textContent = totalBudgetSum !== 0 ?
+                        (totalActualCostSum / totalBudgetSum * 100).toFixed(1) + '%' : '--';
+
+                    document.getElementById('forecastCostTotal').textContent = formatNumber(totalForecastSum);
+                    document.getElementById('forecastCostPercent').textContent = totalBudgetSum !== 0 ?
+                        (totalForecastSum / totalBudgetSum * 100).toFixed(1) + '%' : '--';
+
+                    document.getElementById('monthlyPredictTotal').textContent = formatNumber(monthlyPredictCost);
+                    document.getElementById('monthlyPredictPercent').textContent = totalBudgetSum !== 0 ?
+                        (monthlyPredictCost / totalBudgetSum * 100).toFixed(1) + '%' : '--';
+
+                    document.getElementById('budgetCostTotal').textContent = formatNumber(totalBudgetSum);
+
+                    // 预测达成率显示 - 添加颜色编码
+                    const rateElement = document.getElementById('predictedAchievementRate');
+                    const statusElement = document.getElementById('achievementStatus');
+
+                    rateElement.textContent = predictedAchievementRate.toFixed(1) + '%';
+
+                    if (predictedAchievementRate <= 100) {
+                        rateElement.style.color = '#037765';
+                        statusElement.textContent = '✓ 达标';
+                        statusElement.style.color = '#037765';
+                    } else {
+                        rateElement.style.color = '#C92A2A';
+                        statusElement.textContent = '✗ 超预算';
+                        statusElement.style.color = '#C92A2A';
+                    }
+
+                    // 更新图表
+                    updateMonthlyComparisonChart(monthlyComparison);
+                    updateVarianceChart(monthlyComparison);
+                    updateAchievementChart(monthlyComparison);
+                    updateAchievementGauge(overallAchievementRate);
+                    updateActualCostGauge(actualCostAchievementRate);
+                    updateHCTrendChart(hcDataByMonth);
+
+                    document.getElementById('loading').style.display = 'none';
+
+                } catch (error) {
+                    alert('数据分析失败: ' + error.message);
+                    console.error(error);
+                    document.getElementById('loading').style.display = 'none';
+                }
+            }, 500);
+        }
+
+        // 更新月度对比图表
+        function updateMonthlyComparisonChart(data) {
+            const months = data.map(d => d.month);
+            const budgets = data.map(d => d.budget);
+            const forecasts = data.map(d => d.forecast);
+            const actualCosts = data.map(d => d.actualCost);
+
+            const option = {
+                title: {
+                    text: '月度数据对比',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    },
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += param.marker + param.seriesName + ': ' +
+                                param.value.toLocaleString() + '<br/>';
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['年度预算', '月度滚测', '实际成本'],
+                    top: 30
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: months,
+                    axisLabel: {
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '金额',
+                    axisLabel: {
+                        formatter: function(value) {
+                            if (value >= 10000) {
+                                return (value / 10000).toFixed(1) + '万';
+                            }
+                            return value;
+                        }
+                    }
+                },
+                series: [
+                    {
+                        name: '年度预算',
+                        type: 'bar',
+                        data: budgets,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#68A89D' },
+                                { offset: 1, color: '#037765' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '月度滚测',
+                        type: 'bar',
+                        data: forecasts,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#E3B88F' },
+                                { offset: 1, color: '#CEA472' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '实际成本',
+                        type: 'bar',
+                        data: actualCosts,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#A9A9A9' },
+                                { offset: 1, color: '#666666' }
+                            ])
+                        }
+                    }
+                ]
+            };
+
+            monthlyComparisonChart.setOption(option);
+        }
+
+        // 更新差异趋势图表
+        function updateVarianceChart(data) {
+            const months = data.map(d => d.month);
+            const variances = data.map(d => d.variance);
+            const variancePcts = data.map(d => d.variancePct);
+
+            const option = {
+                title: {
+                    text: '月度差异分析',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        result += params[0].marker + params[0].seriesName + ': ' +
+                            params[0].value.toLocaleString() + '<br/>';
+                        result += params[1].marker + params[1].seriesName + ': ' +
+                            params[1].value.toFixed(2) + '%';
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['差异金额', '差异比例(%)'],
+                    top: 30
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: months,
+                    axisLabel: {
+                        rotate: 45
+                    }
+                },
+                yAxis: [
+                    {
+                        type: 'value',
+                        name: '差异金额',
+                        axisLabel: {
+                            formatter: function(value) {
+                                if (Math.abs(value) >= 10000) {
+                                    return (value / 10000).toFixed(1) + '万';
+                                }
+                                return value;
+                            }
+                        }
+                    },
+                    {
+                        type: 'value',
+                        name: '差异比例(%)',
+                        position: 'right',
+                        axisLabel: {
+                            formatter: '{value}%'
+                        }
+                    }
+                ],
+                series: [
+                    {
+                        name: '差异金额',
+                        type: 'line',
+                        data: variances,
+                        smooth: true,
+                        itemStyle: {
+                            color: '#037765'
+                        },
+                        areaStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(3, 119, 101, 0.5)' },
+                                { offset: 1, color: 'rgba(3, 119, 101, 0.1)' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '差异比例(%)',
+                        type: 'line',
+                        yAxisIndex: 1,
+                        data: variancePcts,
+                        smooth: true,
+                        itemStyle: {
+                            color: '#CEA472'
+                        }
+                    }
+                ]
+            };
+
+            varianceChart.setOption(option);
+        }
+
+        // 更新月度达标率图表
+        function updateAchievementChart(data) {
+            const months = data.map(d => d.month);
+            const achievementRates = data.map(d => d.achievementRate);
+
+            const option = {
+                title: {
+                    text: '月度达标率',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        return params[0].name + '<br/>' +
+                            params[0].marker + '达标率: ' +
+                            params[0].value.toFixed(2) + '%';
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: months,
+                    axisLabel: {
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '达标率(%)',
+                    axisLabel: {
+                        formatter: '{value}%'
+                    }
+                },
+                series: [
+                    {
+                        name: '达标率',
+                        type: 'bar',
+                        data: achievementRates,
+                        itemStyle: {
+                            color: function(params) {
+                                const rate = params.value;
+                                // 低于100%为绿色（良好），超过100%为红色（预警）
+                                if (rate >= 100) {
+                                    return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: '#FF6B6B' },
+                                        { offset: 1, color: '#C92A2A' }
+                                    ]);
+                                } else {
+                                    return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: '#68A89D' },
+                                        { offset: 1, color: '#037765' }
+                                    ]);
+                                }
+                            }
+                        },
+                        markLine: {
+                            data: [
+                                { yAxis: 100, name: '目标线', lineStyle: { color: '#037765', type: 'dashed' } }
+                            ]
+                        }
+                    }
+                ]
+            };
+
+            achievementChart.setOption(option);
+        }
+
+        // 更新达标率仪表盘
+        function updateAchievementGauge(rate) {
+            const option = {
+                series: [
+                    {
+                        type: 'gauge',
+                        startAngle: 180,
+                        endAngle: 0,
+                        center: ['50%', '75%'],
+                        radius: '90%',
+                        min: 0,
+                        max: 150,
+                        splitNumber: 10,
+                        axisLine: {
+                            lineStyle: {
+                                width: 6,
+                                color: [
+                                    [0.67, '#68A89D'],
+                                    [1, '#FF6B6B']
+                                ]
+                            }
+                        },
+                        pointer: {
+                            icon: 'path://M12.8,0.7l12,40.1H0.7L12.8,0.7z',
+                            length: '12%',
+                            width: 20,
+                            offsetCenter: [0, '-60%'],
+                            itemStyle: {
+                                color: 'auto'
+                            }
+                        },
+                        axisTick: {
+                            length: 12,
+                            lineStyle: {
+                                color: 'auto',
+                                width: 2
+                            }
+                        },
+                        splitLine: {
+                            length: 20,
+                            lineStyle: {
+                                color: 'auto',
+                                width: 5
+                            }
+                        },
+                        axisLabel: {
+                            color: '#464646',
+                            fontSize: 14,
+                            distance: -60,
+                            rotate: 'tangential',
+                            formatter: function (value) {
+                                if (value === 100) {
+                                    return '目标';
+                                }
+                                return value + '%';
+                            }
+                        },
+                        title: {
+                            offsetCenter: [0, '-10%'],
+                            fontSize: 20
+                        },
+                        detail: {
+                            fontSize: 30,
+                            offsetCenter: [0, '-35%'],
+                            valueAnimation: true,
+                            formatter: function (value) {
+                                return value.toFixed(1) + '%';
+                            },
+                            color: 'inherit'
+                        },
+                        data: [
+                            {
+                                value: rate,
+                                name: '整体达标率'
+                            }
+                        ]
+                    }
+                ]
+            };
+
+            achievementGaugeChart.setOption(option);
+        }
+
+        // 更新实际成本达标率仪表盘
+        function updateActualCostGauge(rate) {
+            const option = {
+                series: [
+                    {
+                        type: 'gauge',
+                        startAngle: 180,
+                        endAngle: 0,
+                        center: ['50%', '75%'],
+                        radius: '90%',
+                        min: 0,
+                        max: 150,
+                        splitNumber: 10,
+                        axisLine: {
+                            lineStyle: {
+                                width: 6,
+                                color: [
+                                    [0.67, '#68A89D'],
+                                    [1, '#FF6B6B']
+                                ]
+                            }
+                        },
+                        pointer: {
+                            icon: 'path://M12.8,0.7l12,40.1H0.7L12.8,0.7z',
+                            length: '12%',
+                            width: 20,
+                            offsetCenter: [0, '-60%'],
+                            itemStyle: {
+                                color: 'auto'
+                            }
+                        },
+                        axisTick: {
+                            length: 12,
+                            lineStyle: {
+                                color: 'auto',
+                                width: 2
+                            }
+                        },
+                        splitLine: {
+                            length: 20,
+                            lineStyle: {
+                                color: 'auto',
+                                width: 5
+                            }
+                        },
+                        axisLabel: {
+                            color: '#464646',
+                            fontSize: 14,
+                            distance: -60,
+                            rotate: 'tangential',
+                            formatter: function (value) {
+                                if (value === 100) {
+                                    return '目标';
+                                }
+                                return value + '%';
+                            }
+                        },
+                        title: {
+                            offsetCenter: [0, '-10%'],
+                            fontSize: 20
+                        },
+                        detail: {
+                            fontSize: 30,
+                            offsetCenter: [0, '-35%'],
+                            valueAnimation: true,
+                            formatter: function (value) {
+                                return value.toFixed(1) + '%';
+                            },
+                            color: 'inherit'
+                        },
+                        data: [
+                            {
+                                value: rate,
+                                name: '实际成本达标率'
+                            }
+                        ]
+                    }
+                ]
+            };
+
+            actualCostGaugeChart.setOption(option);
+        }
+
+        // 更新HC数走势图
+        function updateHCTrendChart(hcData) {
+            const months = hcData.map(d => d.month);
+            const budgetHC = hcData.map(d => d.budgetHC);
+            const forecastHC = hcData.map(d => d.forecastHC);
+
+            const option = {
+                title: {
+                    text: 'HC数月度对比',
+                    left: 'center'
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    },
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(item => {
+                            result += item.marker + item.seriesName + ': ' + Math.round(item.value) + '人<br/>';
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['年度预算HC', '月度滚测HC'],
+                    top: 30
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: months,
+                    axisLabel: {
+                        rotate: 0
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: 'HC数(人)',
+                    axisLabel: {
+                        formatter: '{value}'
+                    }
+                },
+                series: [
+                    {
+                        name: '年度预算HC',
+                        type: 'bar',
+                        data: budgetHC,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#68A89D' },
+                                { offset: 1, color: '#037765' }
+                            ])
+                        }
+                    },
+                    {
+                        name: '月度滚测HC',
+                        type: 'bar',
+                        data: forecastHC,
+                        itemStyle: {
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: '#E3B88F' },
+                                { offset: 1, color: '#CEA472' }
+                            ])
+                        }
+                    }
+                ]
+            };
+
+            hcTrendChart.setOption(option);
+        }
+
+        // 窗口大小改变时重新渲染图表
+        window.addEventListener('resize', () => {
+            monthlyComparisonChart.resize();
+            varianceChart.resize();
+            achievementChart.resize();
+            achievementGaugeChart.resize();
+            hcTrendChart.resize();
+        });
+
+        // ========== 版本管理功能 ==========
+
+        // 保存当前版本
+        function saveVersion() {
+            if (!budgetData || !forecastData) {
+                alert('请先上传数据并进行分析后再保存版本');
+                return;
+            }
+
+            try {
+                const versionNameInput = document.getElementById('versionName');
+                const versionName = versionNameInput.value.trim() || '未命名版本';
+                const timestamp = new Date().toLocaleString('zh-CN');
+
+                // 获取当前分析结果
+                const achievementRate = document.getElementById('achievementRate').textContent;
+                const avgVariance = document.getElementById('avgVariance').textContent;
+                const monthCount = document.getElementById('monthCount').textContent;
+
+                // 创建版本数据
+                const versionData = {
+                    id: Date.now(),
+                    name: versionName,
+                    timestamp: timestamp,
+                    filters: { ...currentFilters },
+                    dimension: calculationDimension,
+                    results: {
+                        achievementRate: achievementRate,
+                        avgVariance: avgVariance,
+                        monthCount: monthCount
+                    },
+                    budgetFileName: document.getElementById('budgetFileName').textContent,
+                    forecastFileName: document.getElementById('forecastFileName').textContent
+                };
+
+                // 从localStorage获取已保存的版本
+                let versions = [];
+                const savedVersions = localStorage.getItem('budget_versions');
+                if (savedVersions) {
+                    versions = JSON.parse(savedVersions);
+                }
+
+                // 添加新版本到列表开头
+                versions.unshift(versionData);
+
+                // 限制最多保存20个版本
+                if (versions.length > 20) {
+                    versions = versions.slice(0, 20);
+                }
+
+                // 保存到localStorage
+                localStorage.setItem('budget_versions', JSON.stringify(versions));
+
+                // 清空版本名称输入框
+                versionNameInput.value = '';
+
+                // 刷新版本列表显示
+                displaySavedVersions();
+
+                alert('版本保存成功！');
+
+            } catch (error) {
+                alert('保存版本失败: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        // 显示已保存的版本列表
+        function displaySavedVersions() {
+            const listContainer = document.getElementById('savedVersionsList');
+
+            try {
+                const savedVersions = localStorage.getItem('budget_versions');
+                if (!savedVersions) {
+                    listContainer.innerHTML = `
+                        <div class="text-center text-muted py-3">
+                            <i class="fas fa-folder-open fa-2x mb-2"></i>
+                            <p>暂无保存的版本</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                const versions = JSON.parse(savedVersions);
+
+                if (versions.length === 0) {
+                    listContainer.innerHTML = `
+                        <div class="text-center text-muted py-3">
+                            <i class="fas fa-folder-open fa-2x mb-2"></i>
+                            <p>暂无保存的版本</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '<div class="list-group">';
+
+                versions.forEach((version, index) => {
+                    html += `
+                        <div class="list-group-item list-group-item-action" style="border-left: 4px solid var(--lixiang-green-secondary);">
+                            <div class="d-flex w-100 justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">
+                                        <i class="fas fa-bookmark me-2" style="color: var(--lixiang-gold);"></i>
+                                        ${version.name}
+                                    </h6>
+                                    <p class="mb-1" style="font-size: 0.85rem;">
+                                        <i class="far fa-clock me-1"></i>
+                                        ${version.timestamp}
+                                    </p>
+                                    <div class="mb-1" style="font-size: 0.85rem;">
+                                        <span class="badge" style="background: var(--lixiang-green-60); margin-right: 5px;">
+                                            达标率: ${version.results.achievementRate}
+                                        </span>
+                                        <span class="badge" style="background: var(--lixiang-warm-gold); margin-right: 5px;">
+                                            平均差异: ${version.results.avgVariance}
+                                        </span>
+                                        <span class="badge" style="background: var(--lixiang-gray-60);">
+                                            月份: ${version.results.monthCount}
+                                        </span>
+                                    </div>
+                                    <p class="mb-0" style="font-size: 0.8rem; color: #666;">
+                                        测算维度: ${version.dimension === 'labor_cost' ? '人力成本' : '详细维度'}
+                                    </p>
+                                </div>
+                                <div class="d-flex flex-column gap-1">
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteVersion(${version.id})" title="删除版本">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+                listContainer.innerHTML = html;
+
+            } catch (error) {
+                console.error('显示版本列表失败:', error);
+                listContainer.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        加载版本列表失败: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        // 删除版本
+        function deleteVersion(versionId) {
+            if (!confirm('确定要删除这个版本吗？')) {
+                return;
+            }
+
+            try {
+                const savedVersions = localStorage.getItem('budget_versions');
+                if (!savedVersions) return;
+
+                let versions = JSON.parse(savedVersions);
+                versions = versions.filter(v => v.id !== versionId);
+
+                localStorage.setItem('budget_versions', JSON.stringify(versions));
+                displaySavedVersions();
+
+                console.log('版本已删除');
+
+            } catch (error) {
+                alert('删除版本失败: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        // 导出版本为JSON文件
+        function exportVersion(versionId) {
+            try {
+                const savedVersions = localStorage.getItem('budget_versions');
+                if (!savedVersions) return;
+
+                const versions = JSON.parse(savedVersions);
+                const version = versions.find(v => v.id === versionId);
+
+                if (!version) {
+                    alert('版本不存在');
+                    return;
+                }
+
+                // 创建JSON文件并下载
+                const dataStr = JSON.stringify(version, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `预算分析版本_${version.name}_${version.id}.json`;
+                link.click();
+                URL.revokeObjectURL(url);
+
+            } catch (error) {
+                alert('导出版本失败: ' + error.message);
+                console.error(error);
+            }
+        }
+
+        // ========== 版本管理功能结束 ==========
+
+        // 页面加载完成时初始化
+        window.addEventListener('DOMContentLoaded', () => {
+            console.log('页面加载完成，初始化设置...');
+            loadSavedDimension();  // 加载保存的测算维度
+            loadSavedFilters();    // 加载保存的筛选条件
+
+            // 如果employee_group没有保存值，设置默认为"蓝领"
+            if (!currentFilters.employee_group) {
+                const employeeGroupSelect = document.getElementById('filter_employee_group');
+                if (employeeGroupSelect) {
+                    employeeGroupSelect.value = '蓝领';
+                    currentFilters.employee_group = '蓝领';
+                    console.log('设置员工组默认值为: 蓝领');
+                }
+            }
+
+            displaySavedVersions(); // 显示保存的版本列表
+            displayActualCostFiles(); // 显示实际成本文件列表
+        });
+    </script>
+</body>
+</html>
